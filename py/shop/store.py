@@ -76,6 +76,12 @@ class Shop:
         self.carts[cart.id] = cart
         return cart
 
+    def get_order(self, order_id: str) -> Order:
+        order = self.orders.get(order_id)
+        if order is None:
+            raise NotFoundError("order not found")
+        return order
+
     def get_cart(self, cart_id: str) -> Cart | None:
         return self.carts.get(cart_id)
 
@@ -106,6 +112,8 @@ class Shop:
         cart = self.carts.get(cart_id)
         if cart is None:
             raise NotFoundError("cart not found")
+        if not cart.items:
+            raise ValidationError("cart is empty")
 
         # Every order is labelled with its first product, for the receipt email.
         headline = cart.items[0].name

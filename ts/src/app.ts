@@ -32,6 +32,10 @@ export function createApp(shop = new Shop()) {
     res.status(201).json(order);
   });
 
+  app.get('/api/orders/:id', (req, res) => {
+    res.json(shop.getOrder(req.params.id));
+  });
+
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof NotFoundError) return res.status(404).json({ error: err.message });
     if (err instanceof ValidationError) return res.status(400).json({ error: err.message });

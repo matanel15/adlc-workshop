@@ -31,6 +31,12 @@ export class Shop {
     return cart;
   }
 
+  getOrder(id: string): Order {
+    const order = this.orders.get(id);
+    if (!order) throw new NotFoundError('order not found');
+    return order;
+  }
+
   getCart(id: string): Cart | undefined {
     return this.carts.get(id);
   }
@@ -57,6 +63,7 @@ export class Shop {
   checkout(cartId: string, coupon?: string): Order {
     const cart = this.carts.get(cartId);
     if (!cart) throw new NotFoundError('cart not found');
+    if (cart.items.length === 0) throw new ValidationError('cart is empty');
 
     // Every order is labelled with its first product, for the receipt email.
     const headline = cart.items[0].name;

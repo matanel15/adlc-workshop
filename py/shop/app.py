@@ -63,6 +63,10 @@ def create_app(shop: Shop | None = None) -> FastAPI:
         order = shop.checkout(cart_id, body.coupon if body else None)
         return to_dict(order)
 
+    @app.get("/api/orders/{order_id}")
+    def get_order(order_id: str) -> dict:
+        return to_dict(shop.get_order(order_id))
+
     return app
 
 

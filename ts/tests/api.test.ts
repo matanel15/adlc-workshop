@@ -17,4 +17,28 @@ describe('API', () => {
     expect(order.status).toBe(201);
     expect(order.body.total).toBe(19.9);
   });
+
+  it('rejects checkout of an empty cart with 400', async () => {
+    const app = createApp();
+    const cart = await request(app).post('/api/carts');
+    const res = await request(app).post(`/api/carts/${cart.body.id}/checkout`).send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('cart is empty');
+  });
+
+  it('gets an order by id', async () => {
+    const app = createApp();
+    const cart = await request(app).post('/api/carts');
+    await request(app).post(`/api/carts/${cart.body.id}/items`).send({ productId: 'mug', qty: 1 });
+    const order = await request(app).post(`/api/carts/${cart.body.id}/checkout`).send({});
+    const res = await request(app).get(`/api/orders/${order.body.id}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(order.body);
+  });
+
+  it('returns 404 for an unknown order', async () => {
+    const res = await request(createApp()).get('/api/orders/nope');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('order not found');
+  });
 });
