@@ -120,7 +120,7 @@ class Shop:
 
         total = self.total(cart)
         if coupon:
-            discount = COUPONS.get(coupon)
+            discount = COUPONS.get(coupon.strip().upper())
             if discount:
                 total = total - total * discount
 

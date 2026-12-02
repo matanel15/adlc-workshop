@@ -70,7 +70,7 @@ export class Shop {
 
     let total = this.total(cart);
     if (coupon) {
-      const discount = COUPONS[coupon];
+      const discount = COUPONS[coupon.trim().toUpperCase()];
       if (discount) total = total - total * discount;
     }
 
