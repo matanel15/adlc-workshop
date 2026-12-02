@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiny Shop</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1f2328; }
+    h1 { margin-bottom: 4px; }
+    .muted { color: #59636e; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #d1d9e0; }
+    button { padding: 6px 14px; border-radius: 6px; border: 1px solid #1f883d; background: #1f883d; color: #fff; cursor: pointer; }
+    input { padding: 6px 10px; border-radius: 6px; border: 1px solid #d1d9e0; }
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+    #message { margin-top: 16px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Tiny Shop</h1>
+  <p class="muted">A deliberately small shop for the ADLC workshop.</p>
+
+  <h2>Products</h2>
+  <ul id="products" data-testid="product-list"></ul>
+
+  <h2>Cart</h2>
+  <ul id="cart" data-testid="cart-items"></ul>
+  <p>Total: <strong data-testid="cart-total">0</strong></p>
+
+  <div class="row">
+    <input id="coupon" data-testid="coupon-input" placeholder="Coupon code">
+    <button id="checkout" data-testid="checkout-button">Checkout</button>
+  </div>
+  <p id="message" data-testid="message"></p>
+
+  <script>
+    let cartId = null;
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || res.statusText);
+      return body;
+    }
+
+    async function loadProducts() {
+      const products = await api('/api/products');
+      const list = document.getElementById('products');
+      list.innerHTML = '';
+      for (const p of products) {
+        const li = document.createElement('li');
+        li.innerHTML = `<span>${p.name} <span class="muted">$${p.price}</span></span>`;
+        const btn = document.createElement('button');
+        btn.textContent = 'Add';
+        btn.setAttribute('data-testid', `add-${p.id}`);
+        btn.onclick = () => addToCart(p.id);
+        li.appendChild(btn);
+        list.appendChild(li);
+      }
+    }
+
+    async function ensureCart() {
+      if (!cartId) cartId = (await api('/api/carts', { method: 'POST' })).id;
+      return cartId;
+    }
+
+    async function addToCart(productId) {
+      const id = await ensureCart();
+      await api(`/api/carts/${id}/items`, { method: 'POST', body: JSON.stringify({ productId, qty: 1 }) });
+      await renderCart();
+    }
+
+    async function renderCart() {
+      const id = await ensureCart();
+      const cart = await api(`/api/carts/${id}`);
+      const list = document.getElementById('cart');
+      list.innerHTML = '';
+      for (const item of cart.items) {
+        const li = document.createElement('li');
+        li.textContent = `${item.name} x ${item.qty}`;
+        list.appendChild(li);
+      }
+      document.querySelector('[data-testid="cart-total"]').textContent = String(cart.total);
+    }
+
+    document.getElementById('checkout').onclick = async () => {
+      const message = document.getElementById('message');
+      try {
+        const id = await ensureCart();
+        const coupon = document.getElementById('coupon').value.trim();
+        const order = await api(`/api/carts/${id}/checkout`, {
+          method: 'POST',
+          body: JSON.stringify(coupon ? { coupon } : {}),
+        });
+        message.textContent = `Order ${order.id} placed. Paid ${order.total}`;
+        cartId = null;
+        await renderCart();
+      } catch (err) {
+        message.textContent = `Checkout failed: ${err.message}`;
+      }
+    };
+
+    loadProducts().then(renderCart);
+  </script>
+</body>
+</html>
