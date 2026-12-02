@@ -1,0 +1,22 @@
+# Builds the same dev container that Codespaces uses and runs both checks inside it.
+# If this is green, the "Open in Codespaces" button works.
+name: Codespaces container
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  devcontainer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the dev container and run check in both stacks
+        uses: devcontainers/ci@v0.3
+        with:
+          push: never
+          runCmd: |
+            set -e
+            cd ts && npm run check
+            cd ../py && make check
