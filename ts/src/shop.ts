@@ -4,10 +4,10 @@ export type Cart = { id: string; items: CartItem[] };
 export type Order = { id: string; cartId: string; items: CartItem[]; total: number; coupon?: string };
 
 export const PRODUCTS: Product[] = [
-  { id: 'sticker', name: 'Sticker', price: 0.1 },
-  { id: 'pin', name: 'Enamel pin', price: 0.2 },
-  { id: 'mug', name: 'Mug', price: 12.5 },
-  { id: 'tshirt', name: 'T-shirt', price: 19.9 },
+  { id: 'sticker', name: 'Palm Tree Sticker', price: 0.1 },
+  { id: 'pin', name: 'Flamingo Pin', price: 0.2 },
+  { id: 'mug', name: 'Sunset Drive Mug', price: 12.5 },
+  { id: 'tshirt', name: 'Neon Beach Tee', price: 19.9 },
 ];
 
 // Coupon codes and the fraction they take off the total.

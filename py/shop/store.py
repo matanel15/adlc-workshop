@@ -39,10 +39,10 @@ class Order:
 
 
 PRODUCTS = [
-    Product("sticker", "Sticker", 0.1),
-    Product("pin", "Enamel pin", 0.2),
-    Product("mug", "Mug", 12.5),
-    Product("tshirt", "T-shirt", 19.9),
+    Product("sticker", "Palm Tree Sticker", 0.1),
+    Product("pin", "Flamingo Pin", 0.2),
+    Product("mug", "Sunset Drive Mug", 12.5),
+    Product("tshirt", "Neon Beach Tee", 19.9),
 ]
 
 # Coupon codes and the fraction they take off the total.
