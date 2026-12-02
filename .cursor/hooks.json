@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeReadFile": [{ "command": "./scripts/hooks/block-env.sh cursor" }],
+    "beforeShellExecution": [{ "command": "./scripts/hooks/block-env.sh cursor" }],
+    "stop": [{ "command": "./scripts/hooks/check-on-stop.sh cursor" }]
+  }
+}

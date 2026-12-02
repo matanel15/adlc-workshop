@@ -41,3 +41,11 @@ def test_returns_404_for_an_unknown_order():
     res = TestClient(create_app()).get("/api/orders/nope")
     assert res.status_code == 404
     assert res.json()["error"] == "order not found"
+
+
+def test_returns_a_sticker_plus_a_pin_as_exactly_0_3():
+    client = TestClient(create_app())
+    cart = client.post("/api/carts").json()
+    client.post(f"/api/carts/{cart['id']}/items", json={"productId": "sticker", "qty": 1})
+    res = client.post(f"/api/carts/{cart['id']}/items", json={"productId": "pin", "qty": 1})
+    assert res.json()["total"] == 0.3

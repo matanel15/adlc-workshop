@@ -41,4 +41,12 @@ describe('API', () => {
     expect(res.status).toBe(404);
     expect(res.body.error).toBe('order not found');
   });
+
+  it('returns a sticker plus a pin as exactly 0.3', async () => {
+    const app = createApp();
+    const cart = await request(app).post('/api/carts');
+    await request(app).post(`/api/carts/${cart.body.id}/items`).send({ productId: 'sticker', qty: 1 });
+    const res = await request(app).post(`/api/carts/${cart.body.id}/items`).send({ productId: 'pin', qty: 1 });
+    expect(res.body.total).toBe(0.3);
+  });
 });

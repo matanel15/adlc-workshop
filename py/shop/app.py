@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from shop.store import NotFoundError, Shop, ValidationError, to_dict
+from shop.store import NotFoundError, Shop, ValidationError, cart_json, order_json, product_json
 
 STATIC = Path(__file__).parent / "static"
 
@@ -40,32 +40,32 @@ def create_app(shop: Shop | None = None) -> FastAPI:
 
     @app.get("/api/products")
     def products() -> list[dict]:
-        return [to_dict(p) for p in shop.list_products()]
+        return [product_json(p) for p in shop.list_products()]
 
     @app.post("/api/carts", status_code=201)
     def create_cart() -> dict:
-        return to_dict(shop.create_cart())
+        return cart_json(shop.create_cart(), 0)
 
     @app.get("/api/carts/{cart_id}")
     def get_cart(cart_id: str):
         cart = shop.get_cart(cart_id)
         if cart is None:
             return JSONResponse({"error": "cart not found"}, status_code=404)
-        return {**to_dict(cart), "total": shop.total(cart)}
+        return cart_json(cart, shop.total_cents(cart))
 
     @app.post("/api/carts/{cart_id}/items", status_code=201)
     def add_item(cart_id: str, body: AddItem) -> dict:
         cart = shop.add_item(cart_id, body.productId, body.qty)
-        return {**to_dict(cart), "total": shop.total(cart)}
+        return cart_json(cart, shop.total_cents(cart))
 
     @app.post("/api/carts/{cart_id}/checkout", status_code=201)
     def checkout(cart_id: str, body: CheckoutBody | None = None) -> dict:
         order = shop.checkout(cart_id, body.coupon if body else None)
-        return to_dict(order)
+        return order_json(order)
 
     @app.get("/api/orders/{order_id}")
     def get_order(order_id: str) -> dict:
-        return to_dict(shop.get_order(order_id))
+        return order_json(shop.get_order(order_id))
 
     return app
 

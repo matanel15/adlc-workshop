@@ -1,19 +1,20 @@
-export type Product = { id: string; name: string; price: number };
-export type CartItem = { productId: string; name: string; price: number; qty: number };
+// Money is stored in integer cents everywhere. It becomes dollars only in the *Json helpers below.
+export type Product = { id: string; name: string; priceCents: number };
+export type CartItem = { productId: string; name: string; priceCents: number; qty: number };
 export type Cart = { id: string; items: CartItem[] };
-export type Order = { id: string; cartId: string; items: CartItem[]; total: number; coupon?: string };
+export type Order = { id: string; cartId: string; items: CartItem[]; totalCents: number; coupon?: string };
 
 export const PRODUCTS: Product[] = [
-  { id: 'sticker', name: 'Palm Tree Sticker', price: 0.1 },
-  { id: 'pin', name: 'Flamingo Pin', price: 0.2 },
-  { id: 'mug', name: 'Sunset Drive Mug', price: 12.5 },
-  { id: 'tshirt', name: 'Neon Beach Tee', price: 19.9 },
+  { id: 'sticker', name: 'Palm Tree Sticker', priceCents: 10 },
+  { id: 'pin', name: 'Flamingo Pin', priceCents: 20 },
+  { id: 'mug', name: 'Sunset Drive Mug', priceCents: 1250 },
+  { id: 'tshirt', name: 'Neon Beach Tee', priceCents: 1990 },
 ];
 
-// Coupon codes and the fraction they take off the total.
+// Coupon codes (upper case) and the percent they take off the total.
 export const COUPONS: Record<string, number> = {
-  SAVE10: 0.1,
-  WELCOME5: 0.05,
+  SAVE10: 10,
+  WELCOME5: 5,
 };
 
 export class Shop {
@@ -50,13 +51,13 @@ export class Shop {
 
     const existing = cart.items.find((i) => i.productId === productId);
     if (existing) existing.qty += qty;
-    else cart.items.push({ productId, name: product.name, price: product.price, qty });
+    else cart.items.push({ productId, name: product.name, priceCents: product.priceCents, qty });
     return cart;
   }
 
-  total(cart: Cart): number {
+  totalCents(cart: Cart): number {
     let total = 0;
-    for (const item of cart.items) total += item.price * item.qty;
+    for (const item of cart.items) total += item.priceCents * item.qty;
     return total;
   }
 
@@ -68,19 +69,37 @@ export class Shop {
     // Every order is labelled with its first product, for the receipt email.
     const headline = cart.items[0].name;
 
-    let total = this.total(cart);
+    let totalCents = this.totalCents(cart);
     if (coupon) {
-      const discount = COUPONS[coupon.trim().toUpperCase()];
-      if (discount) total = total - total * discount;
+      const percent = COUPONS[coupon.trim().toUpperCase()];
+      if (percent) totalCents -= Math.round((totalCents * percent) / 100);
     }
 
-    const order: Order = { id: `o${this.nextId++}`, cartId, items: cart.items, total, coupon };
+    const order: Order = { id: `o${this.nextId++}`, cartId, items: cart.items, totalCents, coupon };
     console.log(`order ${order.id}: ${headline} and ${cart.items.length - 1} more`);
     this.orders.set(order.id, order);
     this.carts.delete(cartId);
     return order;
   }
 }
+
+export const toDollars = (cents: number) => cents / 100;
+
+const itemJson = ({ priceCents, ...rest }: CartItem) => ({ ...rest, price: toDollars(priceCents) });
+
+export const productJson = ({ priceCents, ...rest }: Product) => ({ ...rest, price: toDollars(priceCents) });
+
+export const cartJson = (cart: Cart, totalCents: number) => ({
+  id: cart.id,
+  items: cart.items.map(itemJson),
+  total: toDollars(totalCents),
+});
+
+export const orderJson = ({ totalCents, items, ...rest }: Order) => ({
+  ...rest,
+  items: items.map(itemJson),
+  total: toDollars(totalCents),
+});
 
 export class NotFoundError extends Error {}
 export class ValidationError extends Error {}

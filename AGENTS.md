@@ -26,6 +26,13 @@ Tiny Shop: a small shop (products, carts, checkout, one web page) built twice fo
 1. Money is stored and calculated in integer cents, never floats. Convert to dollars only at the API edge.
 2. Run `check` for the stack you changed before you say a task is done. Done means green.
 3. Never read, print or edit `.env` files. Ask the human if you need a value from one.
+4. Freshness: when you change an endpoint or a command, update `docs/API.md` and this file in the same change.
+
+## Harness
+
+- Hooks (`scripts/hooks/`): `check` runs when the agent stops, and `.env` access is blocked.
+  Wired up in `.claude/settings.json` and `.cursor/hooks.json`.
+- Reviewer: the `evaluator` subagent (`.claude/agents/`, `.cursor/agents/`). Run it before committing.
 
 ## Conventions
 

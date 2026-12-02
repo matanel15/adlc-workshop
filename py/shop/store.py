@@ -1,9 +1,12 @@
-"""In-memory shop: products, carts and orders."""
+"""In-memory shop: products, carts and orders.
+
+Money is stored in integer cents everywhere. It becomes dollars only in the *_json helpers.
+"""
 
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 
 log = logging.getLogger("shop")
 
@@ -12,14 +15,14 @@ log = logging.getLogger("shop")
 class Product:
     id: str
     name: str
-    price: float
+    price_cents: int
 
 
 @dataclass
 class CartItem:
     productId: str
     name: str
-    price: float
+    price_cents: int
     qty: int
 
 
@@ -34,19 +37,19 @@ class Order:
     id: str
     cartId: str
     items: list[CartItem]
-    total: float
+    total_cents: int
     coupon: str | None = None
 
 
 PRODUCTS = [
-    Product("sticker", "Palm Tree Sticker", 0.1),
-    Product("pin", "Flamingo Pin", 0.2),
-    Product("mug", "Sunset Drive Mug", 12.5),
-    Product("tshirt", "Neon Beach Tee", 19.9),
+    Product("sticker", "Palm Tree Sticker", 10),
+    Product("pin", "Flamingo Pin", 20),
+    Product("mug", "Sunset Drive Mug", 1250),
+    Product("tshirt", "Neon Beach Tee", 1990),
 ]
 
-# Coupon codes and the fraction they take off the total.
-COUPONS = {"SAVE10": 0.1, "WELCOME5": 0.05}
+# Coupon codes (upper case) and the percent they take off the total.
+COUPONS = {"SAVE10": 10, "WELCOME5": 5}
 
 
 class NotFoundError(Exception):
@@ -99,14 +102,11 @@ class Shop:
             if item.productId == product_id:
                 item.qty += qty
                 return cart
-        cart.items.append(CartItem(product_id, product.name, product.price, qty))
+        cart.items.append(CartItem(product_id, product.name, product.price_cents, qty))
         return cart
 
-    def total(self, cart: Cart) -> float:
-        total = 0.0
-        for item in cart.items:
-            total += item.price * item.qty
-        return total
+    def total_cents(self, cart: Cart) -> int:
+        return sum(item.price_cents * item.qty for item in cart.items)
 
     def checkout(self, cart_id: str, coupon: str | None = None) -> Order:
         cart = self.carts.get(cart_id)
@@ -118,18 +118,43 @@ class Shop:
         # Every order is labelled with its first product, for the receipt email.
         headline = cart.items[0].name
 
-        total = self.total(cart)
+        total_cents = self.total_cents(cart)
         if coupon:
-            discount = COUPONS.get(coupon.strip().upper())
-            if discount:
-                total = total - total * discount
+            percent = COUPONS.get(coupon.strip().upper())
+            if percent:
+                total_cents -= round(total_cents * percent / 100)
 
-        order = Order(id=self._id("o"), cartId=cart_id, items=cart.items, total=total, coupon=coupon)
+        order = Order(
+            id=self._id("o"), cartId=cart_id, items=cart.items, total_cents=total_cents, coupon=coupon
+        )
         log.info("order %s: %s and %d more", order.id, headline, len(cart.items) - 1)
         self.orders[order.id] = order
         del self.carts[cart_id]
         return order
 
 
-def to_dict(obj) -> dict:
-    return asdict(obj)
+def to_dollars(cents: int) -> float:
+    return cents / 100
+
+
+def _item_json(item: CartItem) -> dict:
+    price = to_dollars(item.price_cents)
+    return {"productId": item.productId, "name": item.name, "price": price, "qty": item.qty}
+
+
+def product_json(product: Product) -> dict:
+    return {"id": product.id, "name": product.name, "price": to_dollars(product.price_cents)}
+
+
+def cart_json(cart: Cart, total_cents: int) -> dict:
+    return {"id": cart.id, "items": [_item_json(i) for i in cart.items], "total": to_dollars(total_cents)}
+
+
+def order_json(order: Order) -> dict:
+    return {
+        "id": order.id,
+        "cartId": order.cartId,
+        "items": [_item_json(i) for i in order.items],
+        "total": to_dollars(order.total_cents),
+        "coupon": order.coupon,
+    }
